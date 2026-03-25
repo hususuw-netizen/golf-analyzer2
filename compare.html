@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>雙影片同步比對 — Golf Swing Analyzer</title>
+    <meta name="description" content="上傳您的揮桿影片，與世界選手同步比對姿勢差異">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="compare-style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+</head>
+<body>
+<div class="app-wrap">
+
+    <!-- Header -->
+    <header class="page-header">
+        <a href="index.html" class="back-link">← 返回單影片分析</a>
+        <h1>🆚 雙影片同步比對系統</h1>
+        <p>上傳您的揮桿影片，與世界選手進行逐幀骨架比對</p>
+    </header>
+
+    <!-- Setup -->
+    <section class="setup-panel" id="setup-panel">
+        <div class="setup-row">
+            <!-- Club Type -->
+            <div class="setup-group">
+                <h3>1. 選擇球桿類型</h3>
+                <div class="radio-cards">
+                    <label class="radio-card">
+                        <input type="radio" name="club" value="driver" checked>
+                        <span class="card-label">🏌️ 木桿 Driver</span>
+                    </label>
+                    <label class="radio-card">
+                        <input type="radio" name="club" value="iron">
+                        <span class="card-label">⛳ 鐵桿 Iron</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Player Template -->
+            <div class="setup-group">
+                <h3>2. 選擇選手範本</h3>
+                <div class="radio-cards">
+                    <label class="radio-card">
+                        <input type="radio" name="player" value="tiger" checked>
+                        <span class="card-label">🐯 Tiger Woods</span>
+                    </label>
+                    <label class="radio-card">
+                        <input type="radio" name="player" value="nelly">
+                        <span class="card-label">💜 Nelly Korda</span>
+                    </label>
+                    <label class="radio-card">
+                        <input type="radio" name="player" value="custom">
+                        <span class="card-label">📁 自行上傳</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-row">
+            <div>
+                <button class="btn btn-upload" id="btn-upload-user">📤 上傳我的影片</button>
+                <input type="file" id="input-user-video" class="file-input-hidden" accept="video/mp4,video/*">
+                <div class="upload-name" id="user-file-name"></div>
+            </div>
+            <div id="custom-upload-wrap" style="display:none">
+                <button class="btn btn-upload" id="btn-upload-pro">📤 上傳選手影片</button>
+                <input type="file" id="input-pro-video" class="file-input-hidden" accept="video/mp4,video/*">
+                <div class="upload-name" id="pro-file-name"></div>
+            </div>
+            <div>
+                <button class="btn btn-start" id="btn-start" disabled>▶️ 開始同步觀看</button>
+                <button class="btn btn-upload" id="btn-reset" style="display:none; background: #666; margin-left:10px;">🔄 重新選擇 (Reset)</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Analysis overlay -->
+    <div class="analysis-overlay" id="analysis-overlay">
+        <div class="spinner"></div>
+        <p id="analysis-status">正在分析影片骨架...</p>
+        <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+    </div>
+
+    <!-- Split View -->
+    <div class="split-view" id="split-view">
+        <!-- User Video Panel -->
+        <div class="video-panel">
+            <span class="panel-label left">我的揮桿</span>
+            <div class="media-stack" style="position: relative; display: inline-block;">
+                <video id="video-user" muted playsinline preload="auto"></video>
+                <canvas id="canvas-user"></canvas>
+            </div>
+            <!-- Independent Playback Controls -->
+            <div class="video-controls">
+                <div class="timeline-wrap" style="margin-bottom:0.8rem">
+                    <span class="time-label" id="time-user">0.00s</span>
+                    <input type="range" id="timeline-user" min="0" max="1000" value="0" step="1" style="width:100%">
+                    <span class="time-label" id="dur-user">0.00s</span>
+                </div>
+                <div class="independent-controls" style="margin-top:0; padding-top:0; border:none;">
+                    <button class="ctrl-btn sm-btn" id="btn-play-user" title="獨立播放/暫停">▶</button>
+                    <div class="speed-group sm-group">
+                        <button class="speed-btn user-speed active" data-speed="1">1x</button>
+                        <button class="speed-btn user-speed" data-speed="0.5">0.5x</button>
+                        <button class="speed-btn user-speed" data-speed="0.25">0.25x</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pro Video Panel -->
+        <div class="video-panel">
+            <span class="panel-label right" id="pro-label">Tiger Woods</span>
+            <div class="media-stack" style="position: relative; display: inline-block;">
+                <video id="video-pro" muted playsinline preload="auto"></video>
+                <canvas id="canvas-pro"></canvas>
+            </div>
+            <!-- Independent Playback Controls -->
+            <div class="video-controls">
+                <div class="timeline-wrap" style="margin-bottom:0.8rem">
+                    <span class="time-label" id="time-pro">0.00s</span>
+                    <input type="range" id="timeline-pro" min="0" max="1000" value="0" step="1" style="width:100%">
+                    <span class="time-label" id="dur-pro">0.00s</span>
+                </div>
+                <div class="independent-controls" style="margin-top:0; padding-top:0; border:none;">
+                    <button class="ctrl-btn sm-btn" id="btn-play-pro" title="獨立播放/暫停">▶</button>
+                    <div class="speed-group sm-group">
+                        <button class="speed-btn pro-speed active" data-speed="1">1x</button>
+                        <button class="speed-btn pro-speed" data-speed="0.5">0.5x</button>
+                        <button class="speed-btn pro-speed" data-speed="0.25">0.25x</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script type="module" src="compare-app.js?v=8"></script>
+</body>
+</html>
